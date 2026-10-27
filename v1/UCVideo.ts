@@ -89,6 +89,7 @@ export class UCVideo extends HTMLElement {
   declare loop: UCVideoOptions['loop'];
   declare playsinline: UCVideoOptions['playsinline'];
   declare preload: UCVideoOptions['preload'];
+  declare loading: UCVideoOptions['loading'];
   declare crossorigin: UCVideoOptions['crossorigin'];
   declare controlslist: UCVideoOptions['controlslist'];
   declare disablepictureinpicture: UCVideoOptions['disablepictureinpicture'];
@@ -123,6 +124,10 @@ export class UCVideo extends HTMLElement {
   #unsubscribeStore: (() => void) | null = null;
 
   #sourceGeneration = 0;
+  #sourceTask: Promise<void> = Promise.resolve();
+  #viewportObserver: IntersectionObserver | null = null;
+  #nearViewport = false;
+  #onNearViewport: (() => void)[] = [];
   #currentSrc = '';
   #currentUuid = '';
   #posterAbort: AbortController | null = null;
@@ -229,6 +234,9 @@ export class UCVideo extends HTMLElement {
     const nodes = this.#nodes;
     if (!nodes) throw new Error('<uc-video> is not connected');
 
+    // An explicit play() is a reason to load, wherever the player is on the page.
+    this.#markNearViewport();
+    await this.#sourceTask;
     await customElements.whenDefined(nodes.media.localName);
     if (this.#nodes !== nodes) throw new Error('<uc-video> was disconnected');
     return nodes.media.play();
@@ -320,6 +328,16 @@ export class UCVideo extends HTMLElement {
       attributeFilter: ['src', 'kind', 'srclang', 'label', 'default'],
     });
 
+    this.#viewportObserver = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          this.#markNearViewport();
+        }
+      },
+      { rootMargin: '200px' },
+    );
+    this.#viewportObserver.observe(this);
+
     this.#unsubscribeStore = player.store.subscribe(() =>
       this.#onStoreChange(),
     );
@@ -341,12 +359,16 @@ export class UCVideo extends HTMLElement {
     this.#revokePoster();
     this.#subtitles?.destroy();
     this.#tracksObserver?.disconnect();
+    this.#viewportObserver?.disconnect();
     this.#listeners?.abort();
     this.#unsubscribeStore?.();
     this.#nodes?.i18n.remove();
 
     this.#subtitles = null;
     this.#tracksObserver = null;
+    this.#viewportObserver = null;
+    this.#nearViewport = false;
+    this.#onNearViewport = [];
     this.#listeners = null;
     this.#unsubscribeStore = null;
     this.#nodes = null;
@@ -374,7 +396,10 @@ export class UCVideo extends HTMLElement {
       case 'pubKey':
       case 'src':
         // During build, one source update covers all four keys.
-        if (!initial || key === 'src') this.#updateSource();
+        if (!initial || key === 'src') this.#sourceTask = this.#updateSource();
+        return;
+      case 'loading':
+        if (options.loading === 'eager') this.#markNearViewport();
         return;
       case 'poster':
         // An explicit poster shows right away, before the source resolves.
@@ -500,6 +525,9 @@ export class UCVideo extends HTMLElement {
       return;
     }
 
+    if (url) await this.#whenNearViewport();
+    if (generation !== this.#sourceGeneration) return;
+
     this.#currentSrc = url;
     if (url) nodes.media.setAttribute('src', url);
     else nodes.media.removeAttribute('src');
@@ -514,6 +542,20 @@ export class UCVideo extends HTMLElement {
       );
     }
     this.#currentUuid = appliedUuid;
+  }
+
+  #markNearViewport() {
+    if (this.#nearViewport) return;
+    this.#nearViewport = true;
+    this.#viewportObserver?.disconnect();
+    for (const resolve of this.#onNearViewport.splice(0)) resolve();
+  }
+
+  #whenNearViewport(): Promise<void> {
+    if (this.#nearViewport || this.#options.loading === 'eager') {
+      return Promise.resolve();
+    }
+    return new Promise((resolve) => this.#onNearViewport.push(resolve));
   }
 
   #hookEngine() {
@@ -562,18 +604,28 @@ export class UCVideo extends HTMLElement {
     } catch (error) {
       console.warn('[uc-video] Invalid poster-offset:', error);
     }
+    // The player's own first segment already shows the first frame.
+    if (time === 0) return;
 
     const abort = new AbortController();
     this.#posterAbort = abort;
+    const src = this.#currentSrc;
 
-    capturePoster({
-      src: this.#currentSrc,
-      time,
-      crossOrigin: crossorigin,
-      codecFamily: this.#codecFamily,
-      targetHeight: (this.clientHeight || 360) * window.devicePixelRatio,
-      signal: abort.signal,
-    })
+    // After the player has read the manifest: the playlists are cached as immutable,
+    // so the capture reuses them, and it picks the rendition the player chose.
+    this.#whenMetadataLoaded(nodes.media, abort.signal)
+      .then(() =>
+        capturePoster({
+          src,
+          time,
+          crossOrigin: crossorigin,
+          codecFamily: this.#codecFamily,
+          targetHeight:
+            this.store?.activeVideoRendition?.height ??
+            (this.clientHeight || 360) * window.devicePixelRatio,
+          signal: abort.signal,
+        }),
+      )
       .then((blob) => {
         if (abort.signal.aborted || !this.#nodes) return;
         this.#posterUrl = URL.createObjectURL(blob);
@@ -583,6 +635,22 @@ export class UCVideo extends HTMLElement {
         if (abort.signal.aborted) return;
         console.warn('[uc-video] Failed to capture a poster frame:', error);
       });
+  }
+
+  #whenMetadataLoaded(media: HlsJsVideoElement, signal: AbortSignal) {
+    return new Promise<void>((resolve, reject) => {
+      if ((this.#upgradedMedia?.readyState ?? 0) >= 1) {
+        resolve();
+        return;
+      }
+      media.addEventListener('loadedmetadata', () => resolve(), {
+        once: true,
+        signal,
+      });
+      signal.addEventListener('abort', () => reject(signal.reason), {
+        once: true,
+      });
+    });
   }
 
   #revokePoster() {

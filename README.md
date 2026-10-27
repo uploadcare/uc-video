@@ -65,6 +65,14 @@ The player styles itself, so there is no separate CSS file to import. The 0.x im
 <uc-video uuid="UUID_FILE_FROM_UPLOADCARE" pub-key="YOUR_PUBLIC_KEY"></uc-video>
 ```
 
+## What the player downloads
+
+Nothing, until it's needed:
+
+- With `loading="lazy"` (the default), a player below the fold makes no requests until the viewer scrolls near it.
+- Then, with `preload="metadata"` (the default), it loads the manifest and the first segment of one rendition. The rest of the video loads only after the viewer presses play.
+- A `poster-offset` frame is taken after the player has read the manifest. The capture reuses the cached playlists and the player's rendition, and loads one video segment.
+
 ## Choosing what to play
 
 The player picks the first match from this list:
@@ -91,14 +99,15 @@ Every attribute has a matching camelCase property, for example `pub-key` and `el
 | `cdn-cname` | | CDN base URL, such as `https://abc1234567.ucarecd.net` or your custom CNAME. Overrides `pub-key` |
 | `src` | | Manifest URL. Overrides everything above |
 | `poster` | | Poster image URL. Without it, a frame from the video becomes the poster |
-| `poster-offset` | `0` | Time of the poster frame, in seconds or as `m:ss` or `h:mm:ss`. For example, `poster-offset="1:30"` is 90 seconds |
+| `poster-offset` | `0` | Time of the poster frame, in seconds or as `m:ss` or `h:mm:ss`. For example, `poster-offset="1:30"` is 90 seconds. At `0` the video shows its own first frame |
 | `show-logo` | `true` | Shows the Uploadcare mark in the corner |
 | `skin` | `default` | Player design: `default`, `neutral`, `compat`, `scaffold`, or the tag name of your own skin. See [Skins](#skins) |
 | `codec` | `auto` | For files encoded in both H.264 and H.265: `auto`, `h264` or `h265`. See [H.264 and H.265](#h264-and-h265) |
 | `controls` | `true` | Shows the player controls. `controls="false"` renders the bare video |
 | `autoplay` | `false` | `muted` starts muted. `any` tries with sound and retries muted if the browser blocks it. `play` or a bare `autoplay` tries with sound only |
 | `muted`, `loop`, `playsinline` | `false` | Same as on `<video>` |
-| `preload` | `auto` | `none`, `metadata` or `auto`. `none` also skips taking the poster frame |
+| `preload` | `metadata` | `metadata` loads the manifest and one segment, enough for the duration and first frame. `auto` buffers ahead before play. `none` loads nothing and skips the poster frame |
+| `loading` | `lazy` | `lazy` waits until the player is within 200px of the viewport. `eager` loads right away. Calling `play()` always loads |
 | `crossorigin` | `anonymous` | `anonymous` or `use-credentials`. Needed for the poster frame and for subtitles from another origin |
 | `controlslist` | `nodownload` | Same as on `<video>` |
 | `disablepictureinpicture`, `disableremoteplayback` | `false` | Same as on `<video>` |

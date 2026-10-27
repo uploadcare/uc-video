@@ -7,6 +7,7 @@ export const PREFIXED_CDN_BASE = 'https://ucarecd.net';
 export type Autoplay = boolean | 'muted' | 'play' | 'any';
 export type CrossOrigin = 'anonymous' | 'use-credentials' | null;
 export type Preload = 'none' | 'metadata' | 'auto';
+export type Loading = 'lazy' | 'eager';
 
 /** A packaged Video.js skin, or the tag name of a custom skin element (it must contain a hyphen). */
 export type Skin = PackagedSkin | `${string}-${string}`;
@@ -36,6 +37,7 @@ export type UCVideoOptions = {
   muted: boolean;
   playsinline: boolean;
   preload: Preload;
+  loading: Loading;
   crossorigin: CrossOrigin;
   controlslist: string;
   disablepictureinpicture: boolean;
@@ -51,6 +53,7 @@ type OptionKind =
   | 'autoplay'
   | 'crossorigin'
   | 'codec'
+  | 'loading'
   | 'size';
 
 type OptionSpec<K extends keyof UCVideoOptions> = {
@@ -74,7 +77,10 @@ export const OPTIONS: { [K in keyof UCVideoOptions]: OptionSpec<K> } = {
   loop: { kind: 'boolean', initial: false },
   muted: { kind: 'boolean', initial: false },
   playsinline: { kind: 'boolean', initial: false },
-  preload: { kind: 'string', initial: 'auto' },
+  // Like <video>: the manifest and one segment, enough for duration and the first frame.
+  preload: { kind: 'string', initial: 'metadata' },
+  // Nothing loads until the player nears the viewport, like <img loading="lazy">.
+  loading: { kind: 'loading', initial: 'lazy' },
   // Canvas poster capture needs CORS; Uploadcare CDN sends the headers.
   crossorigin: { kind: 'crossorigin', initial: 'anonymous' },
   controlslist: { kind: 'string', initial: 'nodownload' },
@@ -128,6 +134,8 @@ export const normalizeOption = <K extends OptionKey>(
         return value as UCVideoOptions[K];
       }
       return (parseBoolean(value) ?? initial) as UCVideoOptions[K];
+    case 'loading':
+      return (value === 'eager' ? 'eager' : 'lazy') as UCVideoOptions[K];
     case 'codec':
       return (
         value === 'h264' || value === 'h265' ? value : 'auto'

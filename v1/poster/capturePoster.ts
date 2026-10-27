@@ -68,8 +68,12 @@ export const capturePoster = async ({
       hls = new Hls({
         autoStartLoad: false,
         capLevelToPlayerSize: false,
+        // One segment is all a frame needs.
         maxBufferLength: 1,
-        maxMaxBufferLength: 2,
+        maxMaxBufferLength: 1,
+        maxBufferSize: 1,
+        // Frames only: skips the alternate audio playlist and its segments.
+        audioStreamController: undefined,
         xhrSetup:
           crossOrigin === 'use-credentials'
             ? (xhr) => {

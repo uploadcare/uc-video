@@ -7,6 +7,7 @@ if (!customElements.get('uc-video')) {
 export type {
   Autoplay,
   CrossOrigin,
+  Loading,
   Preload,
   Skin,
   SubtitleTrack,

@@ -5,7 +5,7 @@
 ## No changes needed
 
 - `uuid`, `cdn-cname`, `poster-offset` and `show-logo` work as before, including the lowercase spellings (`cdncname`, `posteroffset`, `showlogo`).
-- The standard media attributes work as before: `autoplay`, `controls`, `loop`, `muted`, `playsinline`, `poster`, `preload`, `crossorigin`, `controlslist`, `disablepictureinpicture`, `disableremoteplayback`, `width` and `height`.
+- The standard media attributes work as before: `autoplay`, `controls`, `loop`, `muted`, `playsinline`, `poster`, `crossorigin`, `controlslist`, `disablepictureinpicture`, `disableremoteplayback`, `width` and `height`.
 - `autoplay` still accepts `muted`, `play` and `any`.
 - Subtitles from `<track>` children and the `tracks` property work as before, SRT included.
 - `import "@uploadcare/uc-video/style"` still resolves. The file is now empty because the player styles itself, so you can delete the import.
@@ -16,6 +16,7 @@
 - **`src`:** plays any manifest URL, such as a signed URL. It takes priority over `uuid`.
 - **`skin`:** choose between the `default`, `neutral`, `compat` and `scaffold` skins, or pass your own skin's tag name.
 - **`codec`:** for files encoded in both H.264 and H.265, the player picks one codec per device so the quality menu lists each resolution once. Override with `codec="h264"` or `codec="h265"`.
+- **`loading`:** `lazy` by default. See "Less is downloaded up front" below.
 - **`lang`:** sets the language of the player labels. By default the player follows the page language.
 - **Media API on the element:** `play()`, `pause()`, `currentTime`, `duration`, `paused`, `muted` and `volume`.
 - **Events on the element:** media events, plus `qualitychange` and `fullscreenchange`.
@@ -70,6 +71,12 @@ Only these events are re-dispatched: `play`, `pause`, `playing`, `ended`, `timeu
 ### Subtitle styling
 
 Subtitles are now drawn by the browser, so `::part(subtitles)` takes `::cue`. Write `uc-video::part(subtitles)::cue { color: yellow; }` instead of styling the part directly. The subtitle settings menu (font, color, background) is gone. Viewers can set these in their operating system's caption preferences.
+
+### Less is downloaded up front
+
+- `preload` now defaults to `metadata`, not `auto`. An idle player loads the manifest and one segment, instead of buffering ahead. Set `preload="auto"` to get the old behaviour.
+- The new `loading` attribute defaults to `lazy`: a player below the fold loads nothing until it nears the viewport. Set `loading="eager"` to load right away. `play()` always loads.
+- With no `poster-offset`, the video shows its own first frame rather than a captured one.
 
 ### Browser support
 

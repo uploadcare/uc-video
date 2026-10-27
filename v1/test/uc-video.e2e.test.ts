@@ -304,6 +304,66 @@ describe('uc-video', () => {
   });
 });
 
+describe('loading', () => {
+  const mountBelowFold = (attributes = '') => {
+    document.body.innerHTML = `<div style="height: 5000px"></div><uc-video style="width: 640px" src="${HLS}" ${attributes}></uc-video>`;
+    return document.querySelector('uc-video') as UCVideo;
+  };
+
+  afterEach(() => {
+    window.scrollTo(0, 0);
+  });
+
+  it('defaults to preload="metadata"', async () => {
+    const el = mount(`src="${HLS}"`);
+
+    expect(el.media?.getAttribute('preload')).toBe('metadata');
+    expect(el.preload).toBe('metadata');
+  });
+
+  it('loads nothing until the player nears the viewport', async () => {
+    const el = mountBelowFold();
+
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(el.media?.hasAttribute('src')).toBe(false);
+
+    el.scrollIntoView();
+    await expect.poll(() => el.media?.getAttribute('src')).toBe(HLS);
+  });
+
+  it('loads right away with loading="eager"', async () => {
+    const el = mountBelowFold('loading="eager"');
+
+    await expect.poll(() => el.media?.getAttribute('src')).toBe(HLS);
+  });
+
+  it('loads and plays on play() even when off screen', async () => {
+    const el = mountBelowFold('muted');
+
+    const playing = nextEvent(el, 'playing');
+    await el.play();
+    await playing;
+    expect(el.media?.getAttribute('src')).toBe(HLS);
+  });
+
+  it('switching to loading="eager" starts loading', async () => {
+    const el = mountBelowFold();
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(el.media?.hasAttribute('src')).toBe(false);
+
+    el.loading = 'eager';
+    await expect.poll(() => el.media?.getAttribute('src')).toBe(HLS);
+  });
+
+  it('shows the first frame instead of capturing one without poster-offset', async () => {
+    const el = mount(`src="${HLS}"`);
+
+    await nextEvent(el, 'loadedmetadata');
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    expect(player(el)?.hasAttribute('poster')).toBe(false);
+  });
+});
+
 describe('skins', () => {
   it.each([
     ['neutral', 'video-neutral-skin'],
