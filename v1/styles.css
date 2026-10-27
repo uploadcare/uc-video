@@ -1,0 +1,63 @@
+:host {
+  display: block;
+  position: relative;
+  aspect-ratio: 16 / 9;
+}
+
+:host([hidden]) {
+  display: none;
+}
+
+video-skin,
+media-container {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+media-container {
+  position: relative;
+}
+
+uc-video-logo {
+  position: absolute;
+  top: calc(var(--media-scale-unit, 1rem) * 0.75);
+  right: calc(var(--media-scale-unit, 1rem) * 0.75);
+  z-index: 2;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+/* These skins keep their cast and picture-in-picture buttons in the top-right corner. */
+video-compat-skin > uc-video-logo,
+video-scaffold-skin > uc-video-logo {
+  right: auto;
+  left: calc(var(--media-scale-unit, 1rem) * 0.75);
+}
+
+uc-video-logo[data-visible] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+uc-video-logo a {
+  display: block;
+  width: calc(var(--media-scale-unit, 1rem) * 2);
+  height: calc(var(--media-scale-unit, 1rem) * 2);
+  border-radius: 50%;
+  background:
+    rgb(0 0 0 / 0.35)
+    url("https://ucarecdn.com/4f546650-8772-4222-baf3-2ad2d5a855b0/uploadcare-logo-mark.svg")
+    center / 50% no-repeat;
+  transition: transform 0.3s ease;
+}
+
+uc-video-logo a:hover {
+  transform: scale(0.9);
+}
+
+uc-video-logo a:focus-visible {
+  outline: 2px solid var(--media-accent-color, #f5c518);
+  outline-offset: 2px;
+}

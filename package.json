@@ -20,7 +20,7 @@
   ],
   "sideEffects": true,
   "type": "module",
-  "main": "./dist/uc-video.umd.js",
+  "main": "./dist/uc-video.umd.cjs",
   "module": "./dist/uc-video.js",
   "types": "./dist/index.d.ts",
   "exports": {
@@ -28,11 +28,10 @@
       "types": "./dist/index.d.ts",
       "browser": "./dist/uc-video.js",
       "import": "./dist/uc-video.js",
-      "require": "./dist/uc-video.umd.js"
+      "require": "./dist/uc-video.umd.cjs"
     },
     "./style": "./dist/uc-video.css",
     "./style.css": "./dist/uc-video.css",
-    "./types/jsx": "./src/libs/types/jsx.d.ts",
     "./env": "./env.js"
   },
   "scripts": {
@@ -49,10 +48,9 @@
     "clean:dist": "rimraf -g './dist'",
     "clean:types": "rimraf -g './src/libs/**/*.d.ts' && rimraf -g './src/libs/**/*.d.ts.map'",
     "clean": "run-s clean:*",
-    "test": "npm run test:e2e && run test:coverage",
-    "test:e2e": "vitest --browser.headless=false",
-    "test:coverage": "vitest --coverage",
-    "test:browser": "vitest --config=vitest.browser.config.ts"
+    "test": "vitest run --browser.headless",
+    "test:coverage": "vitest run --browser.headless --coverage",
+    "test:watch": "vitest"
   },
   "devDependencies": {
     "@biomejs/biome": "2.0.6",
@@ -61,24 +59,15 @@
     "@vitest/coverage-v8": "^3.2.4",
     "husky": "^8.0.3",
     "lint-staged": "^15.4.3",
+    "npm-run-all": "^4.1.5",
     "playwright": "^1.56.0",
+    "rimraf": "^6.1.2",
     "shipjs": "0.28.2",
     "typescript": "^5.5.3",
-    "video.js": "^8.17.4",
     "vite": "^7.0.0",
+    "vite-plugin-dts": "^4.5.4",
     "vitest": "^3.2.4",
-    "vitest-browser-react": "^1.0.1",
-    "npm-run-all": "^4.1.5",
-    "rimraf": "^6.1.2",
-    "vite-plugin-dts": "^4.5.4"
-  },
-  "peerDependencies": {
-    "video.js": "^8"
-  },
-  "peerDependenciesMeta": {
-    "video.js": {
-      "optional": true
-    }
+    "vitest-browser-react": "^1.0.1"
   },
   "repository": {
     "type": "git",
@@ -92,5 +81,11 @@
   "bugs": {
     "url": "https://github.com/uploadcare/uc-video/issues"
   },
-  "homepage": "https://github.com/uploadcare/uc-video#readme"
+  "homepage": "https://github.com/uploadcare/uc-video#readme",
+  "dependencies": {
+    "@uploadcare/cname-prefix": "6.24.0",
+    "@videojs/hlsjs-video": "10.2.0",
+    "@videojs/html": "10.2.0",
+    "hls.js": "1.6.19"
+  }
 }
