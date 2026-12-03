@@ -25,4 +25,22 @@ describe.skipIf(!uuid)('Uploadcare ABS smoke test', () => {
     expect(manifest.startsWith('#EXTM3U')).toBe(true);
     expect(manifest.match(/#EXT-X-STREAM-INF/g)?.length).toBeGreaterThan(0);
   });
+
+  it.each([['0'], ['1:00'], ['100%']])(
+    'serves a JPEG cover at poster-offset=%s',
+    async (offset) => {
+      document.body.innerHTML = `<uc-video uuid="${uuid}" cdn-cname="${cdn}" poster-offset="${offset}" preload="none"></uc-video>`;
+      const el = document.querySelector('uc-video') as UCVideo;
+      const poster = () =>
+        el.shadowRoot?.querySelector('video-player')?.getAttribute('poster');
+
+      await expect
+        .poll(poster, { timeout: 10_000 })
+        .toContain(`/${uuid}/videoframe/`);
+
+      const response = await fetch(poster() ?? '');
+      expect(response.status).toBe(200);
+      expect(response.headers.get('content-type')).toBe('image/jpeg');
+    },
+  );
 });

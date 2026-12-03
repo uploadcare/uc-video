@@ -12,13 +12,24 @@ export type Loading = 'lazy' | 'eager';
 /** A packaged Video.js skin, or the tag name of a custom skin element (it must contain a hyphen). */
 export type Skin = PackagedSkin | `${string}-${string}`;
 
-export type SubtitleTrack = {
+/**
+ * A text track for the player: subtitles or captions (WebVTT or SRT), or a
+ * storyboard for time-slider previews (`kind: 'metadata'`, `label: 'thumbnails'`,
+ * a WebVTT file of image cues with `#xywh` sprite fragments).
+ */
+export type MediaTrack = {
   src: string;
-  kind?: 'subtitles' | 'captions';
+  kind?: 'subtitles' | 'captions' | 'metadata';
   srclang?: string;
   label?: string;
   default?: boolean;
 };
+
+/** @deprecated Use `MediaTrack`. */
+export type SubtitleTrack = MediaTrack;
+
+/** `auto` adds the subtitles and storyboards Uploadcare has for `uuid`; `none` turns that off. */
+export type AutoTracks = 'auto' | 'none';
 
 export type UCVideoOptions = {
   uuid: string;
@@ -26,6 +37,8 @@ export type UCVideoOptions = {
   pubKey: string;
   src: string;
   posterOffset: string;
+  noCover: boolean;
+  autoTracks: AutoTracks;
   showLogo: boolean;
   poster: string;
   skin: Skin;
@@ -53,6 +66,7 @@ type OptionKind =
   | 'autoplay'
   | 'crossorigin'
   | 'codec'
+  | 'autoTracks'
   | 'loading'
   | 'size';
 
@@ -67,6 +81,9 @@ export const OPTIONS: { [K in keyof UCVideoOptions]: OptionSpec<K> } = {
   pubKey: { kind: 'string', initial: '' },
   src: { kind: 'string', initial: '' },
   posterOffset: { kind: 'string', initial: '' },
+  // Boolean attributes are true when present; `no-cover` turns the generated cover off.
+  noCover: { kind: 'boolean', initial: false },
+  autoTracks: { kind: 'autoTracks', initial: 'auto' },
   showLogo: { kind: 'boolean', initial: true },
   poster: { kind: 'string', initial: '' },
   skin: { kind: 'string', initial: 'default' },
@@ -81,7 +98,7 @@ export const OPTIONS: { [K in keyof UCVideoOptions]: OptionSpec<K> } = {
   preload: { kind: 'string', initial: 'metadata' },
   // Nothing loads until the player nears the viewport, like <img loading="lazy">.
   loading: { kind: 'loading', initial: 'lazy' },
-  // Canvas poster capture needs CORS; Uploadcare CDN sends the headers.
+  // Subtitles are fetched and storyboard sprites drawn cross-origin; Uploadcare CDN sends the headers.
   crossorigin: { kind: 'crossorigin', initial: 'anonymous' },
   controlslist: { kind: 'string', initial: 'nodownload' },
   disablepictureinpicture: { kind: 'boolean', initial: false },
@@ -140,6 +157,8 @@ export const normalizeOption = <K extends OptionKey>(
       return (
         value === 'h264' || value === 'h265' ? value : 'auto'
       ) as UCVideoOptions[K];
+    case 'autoTracks':
+      return (value === 'none' ? 'none' : 'auto') as UCVideoOptions[K];
     case 'crossorigin':
       return (
         value === 'use-credentials' ? 'use-credentials' : 'anonymous'

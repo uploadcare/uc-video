@@ -76,12 +76,17 @@ Subtitles are now drawn by the browser, so `::part(subtitles)` takes `::cue`. Wr
 
 - `preload` now defaults to `metadata`, not `auto`. An idle player loads the manifest and one segment, instead of buffering ahead. Set `preload="auto"` to get the old behaviour.
 - The new `loading` attribute defaults to `lazy`: a player below the fold loads nothing until it nears the viewport. Set `loading="eager"` to load right away. `play()` always loads.
-- With no `poster-offset`, the video shows its own first frame rather than a captured one.
 
 ### Browser support
 
 1.0 needs Chrome and Edge 111+, Firefox 121+, and Safari 16.4+ on macOS and iOS.
 
-### Poster frames
+### Covers
 
-The poster frame is now taken from a hidden copy of the video, so the visible player no longer jumps to `poster-offset` and back while it loads. The frame isn't taken when `poster`, `preload="none"` or `autoplay` is set.
+The cover now comes from the Uploadcare CDN's [videoframe transformation](https://uploadcare.com/docs/transformations/videoframe/) instead of a frame captured in the browser:
+
+- The player no longer seeks to `poster-offset` and back, and downloads no video to show the cover.
+- A cover shows with `preload="none"` and `autoplay` too, and with no `poster-offset` (the first frame).
+- `poster-offset` also takes `90s` and a share of the duration, like `25%`.
+- `no-cover` turns the generated cover off.
+- A player with only `src` and no `uuid` shows no generated cover.

@@ -15,21 +15,27 @@ import {
 import {
   ATTRIBUTE_TO_KEY,
   initialOptions,
+  type MediaTrack,
   normalizeOption,
   OBSERVED_ATTRIBUTES,
   OPTION_KEYS,
   type OptionKey,
-  type SubtitleTrack,
   serializeOption,
   toCssSize,
   type UCVideoOptions,
 } from './config';
-import { capturePoster } from './poster/capturePoster';
+import { createVideoFrameUrl, pickCoverWidth } from './poster/coverUrl';
+import { fetchPlaylistDuration } from './poster/playlistDuration';
+import {
+  type PosterOffset,
+  parsePosterOffset,
+  resolveOffsetSeconds,
+} from './poster/posterOffset';
 import { resolveSkin } from './skins';
-import { resolveSource } from './source/resolveSource';
+import { resolveCdnBase, resolveSource } from './source/resolveSource';
 import styles from './styles.css?inline';
-import { Subtitles } from './subtitles/Subtitles';
-import { timeToSeconds } from './utils/timeToSeconds';
+import { resolveUcTracks } from './tracks/resolveUcTracks';
+import { type TrackRequest, Tracks } from './tracks/Tracks';
 
 const loadEngine = () => import('./engine');
 
@@ -80,6 +86,8 @@ export class UCVideo extends HTMLElement {
   declare pubKey: UCVideoOptions['pubKey'];
   declare src: UCVideoOptions['src'];
   declare posterOffset: UCVideoOptions['posterOffset'];
+  declare noCover: UCVideoOptions['noCover'];
+  declare autoTracks: UCVideoOptions['autoTracks'];
   declare showLogo: UCVideoOptions['showLogo'];
   declare poster: UCVideoOptions['poster'];
   declare skin: UCVideoOptions['skin'];
@@ -114,11 +122,13 @@ export class UCVideo extends HTMLElement {
   }
 
   #options = initialOptions();
-  #tracks: SubtitleTrack[] = [];
+  #tracks: MediaTrack[] = [];
+  #autoTracks: TrackRequest[] = [];
+  #autoTracksGeneration = 0;
   #nodes: Nodes | null = null;
   #sizeStyle = document.createElement('style');
 
-  #subtitles: Subtitles | null = null;
+  #trackList: Tracks | null = null;
   #tracksObserver: MutationObserver | null = null;
   #listeners: AbortController | null = null;
   #unsubscribeStore: (() => void) | null = null;
@@ -131,7 +141,6 @@ export class UCVideo extends HTMLElement {
   #currentSrc = '';
   #currentUuid = '';
   #posterAbort: AbortController | null = null;
-  #posterUrl = '';
   #codecFamily: CodecFamily = 'h264';
   #hookedEngines = new WeakSet<object>();
   #renditionId: string | null = null;
@@ -184,11 +193,12 @@ export class UCVideo extends HTMLElement {
     return this.#nodes?.player.store ?? null;
   }
 
-  get tracks(): SubtitleTrack[] {
+  /** Subtitles, captions and storyboards added after the `<track>` children. */
+  get tracks(): MediaTrack[] {
     return this.#tracks;
   }
 
-  set tracks(value: SubtitleTrack[]) {
+  set tracks(value: MediaTrack[]) {
     this.#tracks = Array.isArray(value) ? value : [];
     this.#syncTracks();
   }
@@ -320,7 +330,7 @@ export class UCVideo extends HTMLElement {
     // Fires once the hls.js engine exists and before it loads the manifest.
     media.addEventListener('loadstart', () => this.#hookEngine(), { signal });
 
-    this.#subtitles = new Subtitles(media, this.#options.crossorigin);
+    this.#trackList = new Tracks(media, this.#options.crossorigin);
     this.#tracksObserver = new MutationObserver(() => this.#syncTracks());
     this.#tracksObserver.observe(this, {
       childList: true,
@@ -355,16 +365,17 @@ export class UCVideo extends HTMLElement {
 
   #teardown() {
     this.#sourceGeneration++;
+    this.#autoTracksGeneration++;
     this.#posterAbort?.abort();
-    this.#revokePoster();
-    this.#subtitles?.destroy();
+    this.#trackList?.destroy();
     this.#tracksObserver?.disconnect();
     this.#viewportObserver?.disconnect();
     this.#listeners?.abort();
     this.#unsubscribeStore?.();
     this.#nodes?.i18n.remove();
 
-    this.#subtitles = null;
+    this.#trackList = null;
+    this.#autoTracks = [];
     this.#tracksObserver = null;
     this.#viewportObserver = null;
     this.#nearViewport = false;
@@ -406,7 +417,11 @@ export class UCVideo extends HTMLElement {
         this.#updatePoster();
         return;
       case 'posterOffset':
+      case 'noCover':
         if (!initial) this.#updatePoster();
+        return;
+      case 'autoTracks':
+        if (!initial) this.#refreshAutoTracks();
         return;
       case 'showLogo':
         this.#applyLogo();
@@ -438,10 +453,9 @@ export class UCVideo extends HTMLElement {
       if (value) media.setAttribute(key, String(value));
       else media.removeAttribute(key);
 
-      if (key === 'crossorigin' && this.#subtitles) {
-        this.#subtitles.crossOrigin = options.crossorigin;
+      if (key === 'crossorigin' && this.#trackList) {
+        this.#trackList.crossOrigin = options.crossorigin;
       }
-      if (key === 'preload' && !initial) this.#updatePoster();
     }
   }
 
@@ -533,6 +547,7 @@ export class UCVideo extends HTMLElement {
     else nodes.media.removeAttribute('src');
 
     this.#updatePoster();
+    this.#refreshAutoTracks();
     this.#autoplay();
 
     const appliedUuid = src ? '' : uuid;
@@ -578,15 +593,19 @@ export class UCVideo extends HTMLElement {
     if (this.#currentSrc) this.#whenMedia((media) => media.load());
   }
 
+  /**
+   * The cover: `poster` if set, otherwise a frame from Uploadcare's videoframe
+   * transformation at `poster-offset` (the first frame by default). Needs a
+   * `uuid`; `no-cover` turns it off.
+   */
   #updatePoster() {
     const nodes = this.#nodes;
     if (!nodes) return;
 
     this.#posterAbort?.abort();
     this.#posterAbort = null;
-    this.#revokePoster();
 
-    const { poster, posterOffset, preload, autoplay, crossorigin } =
+    const { poster, posterOffset, noCover, uuid, cdnCname, pubKey } =
       this.#options;
 
     if (poster) {
@@ -595,67 +614,94 @@ export class UCVideo extends HTMLElement {
     }
     nodes.player.removeAttribute('poster');
 
-    // Nothing to capture, or the viewer asked not to download ahead, or playback starts right away.
-    if (!this.#currentSrc || preload === 'none' || autoplay) return;
+    // Waits for the source, so a lazy player requests nothing off-screen.
+    if (noCover || !uuid || !this.#currentSrc) return;
 
-    let time = 0;
-    try {
-      time = posterOffset ? timeToSeconds(posterOffset) : 0;
-    } catch (error) {
-      console.warn('[uc-video] Invalid poster-offset:', error);
+    let offset: PosterOffset = { kind: 'absolute', seconds: 0 };
+    const parsed = parsePosterOffset(posterOffset);
+    if (parsed === 'invalid') {
+      console.warn(
+        `[uc-video] Invalid poster-offset "${posterOffset}". Use a time like 1:30, 90 or 90s, or a share of the duration like 25%. Using the first frame.`,
+      );
+    } else if (parsed) {
+      offset = parsed;
     }
-    // The player's own first segment already shows the first frame.
-    if (time === 0) return;
 
     const abort = new AbortController();
     this.#posterAbort = abort;
     const src = this.#currentSrc;
+    const width = pickCoverWidth(this.clientWidth, window.devicePixelRatio);
 
-    // After the player has read the manifest: the playlists are cached as immutable,
-    // so the capture reuses them, and it picks the rendition the player chose.
-    this.#whenMetadataLoaded(nodes.media, abort.signal)
-      .then(() =>
-        capturePoster({
-          src,
-          time,
-          crossOrigin: crossorigin,
-          codecFamily: this.#codecFamily,
-          targetHeight:
-            this.store?.activeVideoRendition?.height ??
-            (this.clientHeight || 360) * window.devicePixelRatio,
-          signal: abort.signal,
-        }),
-      )
-      .then((blob) => {
-        if (abort.signal.aborted || !this.#nodes) return;
-        this.#posterUrl = URL.createObjectURL(blob);
-        this.#nodes.player.setAttribute('poster', this.#posterUrl);
+    const resolve = async () => {
+      const cdnBase = await resolveCdnBase({ cdnCname, pubKey });
+
+      // videoframe answers 400 past the end, so any offset but 0 is clamped to the duration.
+      const needsDuration = offset.kind === 'relative' || offset.seconds > 0;
+      const duration = needsDuration
+        ? await this.#duration(src, abort.signal)
+        : undefined;
+
+      let seconds = resolveOffsetSeconds(offset, duration);
+      if (seconds === undefined) {
+        console.warn(
+          `[uc-video] Couldn't read the duration to resolve poster-offset "${posterOffset}". Using the first frame.`,
+        );
+        seconds = 0;
+      }
+      return createVideoFrameUrl({ cdnBase, uuid, seconds, width });
+    };
+
+    resolve()
+      .then((url) => {
+        if (abort.signal.aborted || this.#nodes !== nodes) return;
+        nodes.player.setAttribute('poster', url);
       })
       .catch((error) => {
         if (abort.signal.aborted) return;
-        console.warn('[uc-video] Failed to capture a poster frame:', error);
+        console.warn('[uc-video] Failed to resolve the cover:', error);
       });
   }
 
-  #whenMetadataLoaded(media: HlsJsVideoElement, signal: AbortSignal) {
-    return new Promise<void>((resolve, reject) => {
-      if ((this.#upgradedMedia?.readyState ?? 0) >= 1) {
-        resolve();
-        return;
-      }
-      media.addEventListener('loadedmetadata', () => resolve(), {
-        once: true,
+  /** The media duration if loaded, otherwise read from the HLS playlist. */
+  async #duration(src: string, signal: AbortSignal) {
+    const known = this.#upgradedMedia?.duration;
+    if (known !== undefined && Number.isFinite(known) && known > 0) {
+      return known;
+    }
+    try {
+      return await fetchPlaylistDuration(src, {
         signal,
+        credentials:
+          this.#options.crossorigin === 'use-credentials'
+            ? 'include'
+            : 'same-origin',
       });
-      signal.addEventListener('abort', () => reject(signal.reason), {
-        once: true,
-      });
-    });
+    } catch (error) {
+      if (!signal.aborted) {
+        console.warn('[uc-video] Failed to read the playlist duration:', error);
+      }
+      return undefined;
+    }
   }
 
-  #revokePoster() {
-    if (this.#posterUrl) URL.revokeObjectURL(this.#posterUrl);
-    this.#posterUrl = '';
+  /** Subtitles and storyboards Uploadcare has for `uuid`, unless `auto-tracks="none"`. */
+  async #refreshAutoTracks() {
+    const generation = ++this.#autoTracksGeneration;
+    const { uuid, autoTracks, cdnCname, pubKey } = this.#options;
+
+    let found: MediaTrack[] = [];
+    if (uuid && autoTracks === 'auto' && this.#currentSrc) {
+      try {
+        const cdnBase = await resolveCdnBase({ cdnCname, pubKey });
+        found = await resolveUcTracks({ uuid, cdnBase });
+      } catch (error) {
+        console.warn('[uc-video] Failed to discover tracks:', error);
+      }
+    }
+
+    if (generation !== this.#autoTracksGeneration) return;
+    this.#autoTracks = found.map((track) => ({ ...track, auto: true }));
+    this.#syncTracks();
   }
 
   async #autoplay() {
@@ -680,22 +726,36 @@ export class UCVideo extends HTMLElement {
   }
 
   #syncTracks() {
-    if (!this.#subtitles) return;
+    if (!this.#trackList) return;
 
     const childTracks = Array.from(
       this.querySelectorAll<HTMLTrackElement>(':scope > track'),
-      (el): SubtitleTrack => ({
+      (el): MediaTrack => ({
         src: el.src,
-        kind: el.kind === 'captions' ? 'captions' : 'subtitles',
+        kind:
+          el.kind === 'captions' || el.kind === 'metadata'
+            ? el.kind
+            : 'subtitles',
         srclang: el.srclang,
         label: el.label,
         default: el.default,
       }),
     );
 
-    this.#subtitles.setTracks(
-      [...childTracks, ...this.#tracks].filter((track) => track?.src),
+    const supplied = [...childTracks, ...this.#tracks].filter(
+      (track) => track?.src,
     );
+    // Discovered tracks never replace ones the page supplied.
+    const slot = (track: MediaTrack) =>
+      track.kind === 'metadata'
+        ? `metadata:${track.label ?? ''}`
+        : `text:${track.srclang ?? ''}`;
+    const taken = new Set(supplied.map(slot));
+    const discovered = this.#autoTracks.filter(
+      (track) => !taken.has(slot(track)),
+    );
+
+    this.#trackList.setTracks([...supplied, ...discovered]);
   }
 
   #onStoreChange() {

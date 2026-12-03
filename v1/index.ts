@@ -6,8 +6,10 @@ if (!customElements.get('uc-video')) {
 
 export type {
   Autoplay,
+  AutoTracks,
   CrossOrigin,
   Loading,
+  MediaTrack,
   Preload,
   Skin,
   SubtitleTrack,

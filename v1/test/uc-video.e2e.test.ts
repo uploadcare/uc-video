@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { UCVideo } from '../index';
 import '../index';
 import { resolveSource } from '../source/resolveSource';
-import { toWebVTT } from '../subtitles/toWebVTT';
+import { toWebVTT } from '../tracks/toWebVTT';
 
 const HLS = '/v1/test/fixtures/hls/master.m3u8';
 const EN_VTT = '/v1/test/fixtures/subtitles/en.vtt';
@@ -169,18 +169,10 @@ describe('uc-video', () => {
     expect(el.hasAttribute('muted')).toBe(true);
   });
 
-  it('captures a poster at poster-offset without seeking the visible player', async () => {
-    const el = mount(`src="${HLS}" poster-offset="0:02"`);
-
-    await expect
-      .poll(() => player(el)?.getAttribute('poster'), { timeout: 10_000 })
-      .toMatch(/^blob:/);
-    expect(el.currentTime).toBe(0);
-    expect(el.store?.poster).toMatch(/^blob:/);
-  });
-
-  it('uses the poster attribute instead of capturing one', async () => {
-    const el = mount(`src="${HLS}" poster="https://example.com/poster.jpg"`);
+  it('uses the poster attribute as the cover', async () => {
+    const el = mount(
+      `src="${HLS}" uuid="abc" cdn-cname="https://cdn.example.com" poster="https://example.com/poster.jpg"`,
+    );
 
     expect(player(el)?.getAttribute('poster')).toBe(
       'https://example.com/poster.jpg',
@@ -189,13 +181,6 @@ describe('uc-video', () => {
     expect(player(el)?.getAttribute('poster')).toBe(
       'https://example.com/poster.jpg',
     );
-  });
-
-  it('skips poster capture with preload="none"', async () => {
-    const el = mount(`src="${HLS}" preload="none"`);
-
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    expect(player(el)?.hasAttribute('poster')).toBe(false);
   });
 
   it('shows the logo by default and toggles it with show-logo', async () => {
@@ -353,14 +338,6 @@ describe('loading', () => {
 
     el.loading = 'eager';
     await expect.poll(() => el.media?.getAttribute('src')).toBe(HLS);
-  });
-
-  it('shows the first frame instead of capturing one without poster-offset', async () => {
-    const el = mount(`src="${HLS}"`);
-
-    await nextEvent(el, 'loadedmetadata');
-    await new Promise((resolve) => setTimeout(resolve, 500));
-    expect(player(el)?.hasAttribute('poster')).toBe(false);
   });
 });
 
