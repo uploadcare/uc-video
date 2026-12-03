@@ -1,5 +1,8 @@
-import { getPrefixedCdnBaseAsync } from '@uploadcare/cname-prefix/async';
-import { DEFAULT_CDN_CNAME, PREFIXED_CDN_BASE } from '../config';
+import {
+  LEGACY_CDN_BASE,
+  PREFIX_CDN_BASE,
+  prefixedCdnBaseAsync,
+} from '@uploadcare/cdn-url/cdn-base';
 
 export type SourceInput = {
   src: string;
@@ -25,7 +28,7 @@ export const resolveCdnBase = async ({
   pubKey,
 }: Pick<SourceInput, 'cdnCname' | 'pubKey'>): Promise<string> => {
   if (cdnCname) return cdnCname;
-  if (pubKey) return getPrefixedCdnBaseAsync(pubKey, PREFIXED_CDN_BASE);
+  if (pubKey) return prefixedCdnBaseAsync(pubKey, PREFIX_CDN_BASE);
 
   if (!warnedLegacyCdn) {
     warnedLegacyCdn = true;
@@ -34,7 +37,7 @@ export const resolveCdnBase = async ({
         'Projects created after 2025-09-04 deliver from a personal *.ucarecd.net subdomain: set `pub-key` or `cdn-cname`.',
     );
   }
-  return DEFAULT_CDN_CNAME;
+  return LEGACY_CDN_BASE;
 };
 
 /**

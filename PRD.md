@@ -163,4 +163,9 @@ Internally, `<uc-video>` renders `<video-player>`, which contains the selected s
 - `v1/subtitles/` was moved to `v1/tracks/`. The hidden-video `capturePoster` and `timeToSeconds` were removed.
 - Tests: 116 pass locally in Chrome. The opt-in CDN smoke test passes against `ucarecdn.com`, covering manifest delivery and covers at `0`, `1:00` and `100%`.
 - Still pinned to `@videojs/html` 10.2.0. 10.7.1 is `latest` on npm; upgrading is a separate step.
+- CDN URLs are built with `@uploadcare/cdn-url` 6.25.1 (pinned, beta):
+  - `prefixedCdnBaseAsync` derives the `pub-key` host, and `LEGACY_CDN_BASE` is the fallback.
+  - `serializeOperations([resize(), format('jpeg')])` builds the cover's image operations.
+  - The library has no videoframe helper, so `videoframe/{t}s/` is still added by hand. An upstream `videoframe(time)` helper would remove this.
+  - Times are always sent in seconds, and percentages are resolved on the client against the playlist duration.
 

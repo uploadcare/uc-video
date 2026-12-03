@@ -83,6 +83,7 @@
   },
   "homepage": "https://github.com/uploadcare/uc-video#readme",
   "dependencies": {
+    "@uploadcare/cdn-url": "6.25.1",
     "@uploadcare/cname-prefix": "6.24.0",
     "@videojs/hlsjs-video": "10.2.0",
     "@videojs/html": "10.2.0",

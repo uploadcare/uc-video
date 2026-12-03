@@ -1,9 +1,18 @@
+import { serializeOperations } from '@uploadcare/cdn-url';
+import { format, resize } from '@uploadcare/cdn-url/ops';
+
 const COVER_WIDTHS = [640, 960, 1280, 1920] as const;
 const DEFAULT_COVER_WIDTH = 1280;
 
 /**
  * A frame from Uploadcare's videoframe transformation, scaled and encoded as JPEG:
  * `{cdn}/{uuid}/videoframe/{t}s/-/resize/{w}x/-/format/jpeg/`.
+ *
+ * `@uploadcare/cdn-url` builds the image operations. It has no videoframe
+ * helper (its conversions are `video`, `document` and `gif2video`), so the
+ * `videoframe/{t}s/` segment is added here. The time is always sent in the
+ * seconds format; a share of the duration is resolved on the client first.
+ *
  * See https://uploadcare.com/docs/transformations/videoframe/
  */
 export const createVideoFrameUrl = ({
@@ -19,7 +28,8 @@ export const createVideoFrameUrl = ({
 }) => {
   const url = new URL(cdnBase);
   const time = Number(seconds.toFixed(1));
-  url.pathname = `${url.pathname.replace(/\/+$/, '')}/${uuid}/videoframe/${time}s/-/resize/${width}x/-/format/jpeg/`;
+  const operations = serializeOperations([resize({ width }), format('jpeg')]);
+  url.pathname = `${url.pathname.replace(/\/+$/, '')}/${uuid}/videoframe/${time}s/${operations}`;
   return url.toString();
 };
 

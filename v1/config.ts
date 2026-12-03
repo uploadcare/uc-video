@@ -1,9 +1,6 @@
 import type { Codec } from './codecs/codecs';
 import type { PackagedSkin } from './skins';
 
-export const DEFAULT_CDN_CNAME = 'https://ucarecdn.com';
-export const PREFIXED_CDN_BASE = 'https://ucarecd.net';
-
 export type Autoplay = boolean | 'muted' | 'play' | 'any';
 export type CrossOrigin = 'anonymous' | 'use-credentials' | null;
 export type Preload = 'none' | 'metadata' | 'auto';

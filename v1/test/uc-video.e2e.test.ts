@@ -1,4 +1,3 @@
-import { getPrefixedCdnBaseAsync } from '@uploadcare/cname-prefix/async';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { UCVideo } from '../index';
 import '../index';
@@ -59,18 +58,14 @@ describe('resolveSource', () => {
   });
 
   it('derives the ucarecd.net subdomain from pub-key', async () => {
-    const base = await getPrefixedCdnBaseAsync(
-      'demopublickey',
-      'https://ucarecd.net',
-    );
     const url = await resolveSource({
       ...input,
       uuid: 'abc',
       pubKey: 'demopublickey',
     });
 
-    expect(url).toBe(`${base}/abc/adaptive_video/`);
-    expect(new URL(url).hostname).toMatch(/^[0-9a-z]{10}\.ucarecd\.net$/);
+    // The documented subdomain of Uploadcare's demo project.
+    expect(url).toBe('https://1s4oyld5dc.ucarecd.net/abc/adaptive_video/');
   });
 
   it('falls back to ucarecdn.com and warns', async () => {
