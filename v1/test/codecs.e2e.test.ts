@@ -1,4 +1,4 @@
-import Hls from 'hls.js';
+import { Hls } from '@videojs/hlsjs-video';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   codecFamily,

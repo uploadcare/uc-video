@@ -2,11 +2,11 @@ import '@videojs/html/i18n';
 import '@videojs/html/video/player';
 import './logo/UCVideoLogo';
 
+import type { Hls } from '@videojs/hlsjs-video';
 // The skin injects these into document.head, which doesn't reach our shadow root.
 import videojsGlobalStyles from '@videojs/html/global.css?inline';
 import type { HlsJsVideoElement } from '@videojs/html/media/hlsjs-video';
 import type { VideoPlayerElement } from '@videojs/html/video';
-import type { Events } from 'hls.js';
 import {
   type CodecFamily,
   filterEngineLevels,
@@ -580,9 +580,12 @@ export class UCVideo extends HTMLElement {
 
     // H.264 and H.265 ladders would otherwise both show up in the quality menu.
     // A string, not Hls.Events: hls.js stays out of the main chunk.
-    engine.on('hlsManifestParsed' as Events.MANIFEST_PARSED, () => {
-      filterEngineLevels(engine, this.#codecFamily);
-    });
+    engine.on(
+      'hlsManifestParsed' as (typeof Hls.Events)['MANIFEST_PARSED'],
+      () => {
+        filterEngineLevels(engine, this.#codecFamily);
+      },
+    );
   }
 
   // Levels dropped for the old codec are gone, so the manifest has to be read again.
