@@ -84,7 +84,7 @@ Internally, `<uc-video>` renders `<video-player>`, which contains the selected s
   1. an explicit `poster` URL;
   2. a frame at `poster-offset`;
   3. a frame at the default offset.
-- Frame URL: `{cdn}/{uuid}/videoframe/{t}s/-/resize/{w}x/-/format/jpeg/`, where `w` is 640, 960, 1280 or 1920: the smallest that covers the player's width × DPR.
+- Frame URL: `{cdn}/{uuid}/videoframe/{t}s/-/resize/{w}x/` (the CDN serves JPEG), where `w` is 640, 960, 1280 or 1920: the smallest that covers the player's width × DPR.
 - `t` is rounded to 0.1 s and clamped to `[0, duration − 1.5]`. The margin is needed because videoframe returns 400 past the real end, and HLS playlists round segment durations up: a stream listed at 283.0 s has frames only up to about 281.9 s. The duration comes from `media.duration`, or else from the sum of the first variant's `#EXTINF` values. An offset of `0` needs no duration.
 - `poster-offset` formats:
   - clock: `1:30`, `1:02:03`, `00:01:23.5`;
@@ -165,7 +165,6 @@ Internally, `<uc-video>` renders `<video-player>`, which contains the selected s
 - Still pinned to `@videojs/html` 10.2.0. 10.7.1 is `latest` on npm; upgrading is a separate step.
 - CDN URLs are built with `@uploadcare/cdn-url` 6.25.1 (pinned, beta):
   - `prefixedCdnBaseAsync` derives the `pub-key` host, and `LEGACY_CDN_BASE` is the fallback.
-  - `serializeOperations([resize(), format('jpeg')])` builds the cover's image operations.
-  - The library has no videoframe helper, so `videoframe/{t}s/` is still added by hand. An upstream `videoframe(time)` helper would remove this.
+  - `serializeFileUrl` builds the whole cover URL. The library has no videoframe helper, so `videoframe/{t}s` goes in its `conversion` slot with a cast to `ConversionKind`. An upstream `videoframe(time)` helper would remove the cast.
   - Times are always sent in seconds, and percentages are resolved on the client against the playlist duration.
 

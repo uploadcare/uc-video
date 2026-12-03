@@ -96,10 +96,10 @@ describe('resolveOffsetSeconds', () => {
 });
 
 describe('createVideoFrameUrl', () => {
-  it('builds a videoframe URL with resize and JPEG', () => {
+  it('builds a videoframe URL with resize', () => {
     expect(
       createVideoFrameUrl({ cdnBase: `${CDN}/`, uuid: 'abc', seconds: 2.5 }),
-    ).toBe(`${CDN}/abc/videoframe/2.5s/-/resize/1280x/-/format/jpeg/`);
+    ).toBe(`${CDN}/abc/videoframe/2.5s/-/resize/1280x/`);
   });
 
   it('keeps a path prefix on the CDN base', () => {
@@ -110,7 +110,7 @@ describe('createVideoFrameUrl', () => {
         seconds: 0,
         width: 640,
       }),
-    ).toBe(`${CDN}/prefix/abc/videoframe/0s/-/resize/640x/-/format/jpeg/`);
+    ).toBe(`${CDN}/prefix/abc/videoframe/0s/-/resize/640x/`);
   });
 });
 
@@ -149,7 +149,7 @@ describe('uc-video cover', () => {
 
   const frame = (seconds: string) =>
     new RegExp(
-      `^${CDN}/abc/videoframe/${seconds.replace('.', '\\.')}s/-/resize/\\d+x/-/format/jpeg/$`,
+      `^${CDN}/abc/videoframe/${seconds.replace('.', '\\.')}s/-/resize/\\d+x/$`,
     );
 
   it('shows the first frame by default', async () => {
