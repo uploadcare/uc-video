@@ -57,7 +57,7 @@ describe('resolveSource', () => {
     ).resolves.toBe('https://cdn.example.com/abc/adaptive_video/');
   });
 
-  it('derives the ucarecd.net subdomain from pub-key', async () => {
+  it('derives the ucarecd.net subdomain from pubkey', async () => {
     const url = await resolveSource({
       ...input,
       uuid: 'abc',

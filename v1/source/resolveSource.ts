@@ -20,7 +20,7 @@ export const createAdaptiveVideoUrl = (cdnBase: string, uuid: string) => {
 let warnedLegacyCdn = false;
 
 /**
- * The CDN base for a file: `cdn-cname`, then the `pub-key` subdomain, then
+ * The CDN base for a file: `cdn-cname`, then the `pubkey` subdomain, then
  * legacy `ucarecdn.com` (with a one-time warning).
  */
 export const resolveCdnBase = async ({
@@ -33,8 +33,8 @@ export const resolveCdnBase = async ({
   if (!warnedLegacyCdn) {
     warnedLegacyCdn = true;
     console.warn(
-      '[uc-video] Neither `cdn-cname` nor `pub-key` is set, falling back to ucarecdn.com. ' +
-        'Projects created after 2025-09-04 deliver from a personal *.ucarecd.net subdomain: set `pub-key` or `cdn-cname`.',
+      '[uc-video] Neither `cdn-cname` nor `pubkey` is set, falling back to ucarecdn.com. ' +
+        'Projects created after 2025-09-04 deliver from a personal *.ucarecd.net subdomain: set `pubkey` or `cdn-cname`.',
     );
   }
   return LEGACY_CDN_BASE;
@@ -42,7 +42,7 @@ export const resolveCdnBase = async ({
 
 /**
  * The manifest URL to play, in priority order: `src`, `cdn-cname` + `uuid`,
- * the `pub-key` subdomain + `uuid`, then legacy `ucarecdn.com` + `uuid`.
+ * the `pubkey` subdomain + `uuid`, then legacy `ucarecdn.com` + `uuid`.
  */
 export const resolveSource = async ({
   src,
