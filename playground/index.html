@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>uc-video playground</title>
+    <link rel="stylesheet" href="./playground.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <h1>uc-video <span>playground</span></h1>
+      <p>Runs the source in <code>v1/</code>. The configuration is kept in the URL, so you can reload or share it.</p>
+    </header>
+
+    <main class="layout">
+      <aside class="panel controls" aria-label="Attributes">
+        <section>
+          <h2>Presets</h2>
+          <div class="presets" id="presets"></div>
+        </section>
+        <form id="attributes"></form>
+        <section>
+          <h2>Tracks</h2>
+          <p class="hint">Added as <code>&lt;track&gt;</code> children, like a page would.</p>
+          <div id="tracks"></div>
+        </section>
+        <section>
+          <h2>Theme</h2>
+          <label class="field">
+            <span>--media-accent-color</span>
+            <input type="color" id="accent" value="#3771ff" />
+          </label>
+          <label class="field">
+            <span>--media-border-radius</span>
+            <input type="range" id="radius" min="0" max="32" value="12" />
+          </label>
+        </section>
+      </aside>
+
+      <section class="center">
+        <div class="panel">
+          <div class="stage-tools">
+            <label class="check"><input type="checkbox" id="spacer" /> Push below the fold (tests <code>loading="lazy"</code>)</label>
+            <span class="hint">Drag the corner to resize →</span>
+          </div>
+          <div id="spacer-block" class="spacer" hidden>Scroll down: the player loads within 200px of the viewport.</div>
+          <div class="stage" id="stage"></div>
+        </div>
+
+        <div class="panel">
+          <h2>API</h2>
+          <div class="buttons">
+            <button type="button" data-api="play">play()</button>
+            <button type="button" data-api="pause">pause()</button>
+            <button type="button" data-api="back">currentTime −5</button>
+            <button type="button" data-api="forward">currentTime +5</button>
+            <button type="button" data-api="mute">muted = !muted</button>
+            <label class="inline">volume <input type="range" id="volume" min="0" max="1" step="0.05" value="1" /></label>
+            <label class="inline">quality <select id="quality"><option value="auto">auto</option></select></label>
+          </div>
+          <h2>Lifecycle</h2>
+          <div class="buttons">
+            <button type="button" data-life="recreate" title="A fresh element from the current attributes">Recreate</button>
+            <button type="button" data-life="move" title="Remove and insert in the same task: the player should keep playing">Move (same task)</button>
+            <button type="button" data-life="frame" title="Remove, then insert one frame later, like an editor refresh">Re-insert after a frame</button>
+            <button type="button" data-life="html" title="Replace with a copy parsed from outerHTML, like undo/redo">Restore from HTML</button>
+            <button type="button" data-life="toggle">Remove / add</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="row">
+            <h2>Markup</h2>
+            <button type="button" id="copy" class="small">Copy</button>
+          </div>
+          <pre id="snippet"></pre>
+        </div>
+      </section>
+
+      <aside class="side">
+        <div class="panel">
+          <h2>State</h2>
+          <dl id="state"></dl>
+        </div>
+        <div class="panel log-panel">
+          <div class="row">
+            <h2>Events</h2>
+            <label class="check small"><input type="checkbox" id="log-timeupdate" /> timeupdate</label>
+            <button type="button" id="clear" class="small">Clear</button>
+          </div>
+          <ol id="log" aria-live="polite"></ol>
+        </div>
+      </aside>
+    </main>
+
+    <script type="module" src="./playground.ts"></script>
+  </body>
+</html>

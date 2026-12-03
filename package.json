@@ -36,6 +36,7 @@
   },
   "scripts": {
     "dev:client": "vite ",
+    "playground": "vite --open /playground/",
     "dev": "vite build --watch",
     "build": "tsc && vite build && vite build --mode cdn",
     "build:types": "tsc --project tsconfig.types.json",

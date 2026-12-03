@@ -285,6 +285,16 @@ Chrome and Edge 111+, Firefox 121+, and Safari 16.4+ on macOS and iOS.
 
 See [MIGRATION.md](./MIGRATION.md).
 
+## Development
+
+```bash
+npm run playground   # http://localhost:5173/playground/ — every attribute, the API, events and lifecycle cases
+npm test             # browser tests in Chromium
+npm run build && npm run test:pack   # build, then check the package as consumers get it
+```
+
+The playground runs the source in `v1/` and plays local fixtures, so it works offline. Its configuration is kept in the URL.
+
 ## Security issues
 
 If you think you ran into something in Uploadcare libraries that might have
