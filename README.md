@@ -44,6 +44,14 @@ Speed up video releases with our plug-and-play player. It's a part of [Uploadcar
 npm install @uploadcare/uc-video
 ```
 
+[Video.js 10](https://videojs.org) is a peer dependency: `@videojs/html` and `@videojs/hlsjs-video`. npm 7+ and pnpm 8+ install it for you. With Yarn, add it yourself:
+
+```bash
+yarn add @uploadcare/uc-video @videojs/html@^10 @videojs/hlsjs-video@^10
+```
+
+If your app uses Video.js 10 too, the player shares that copy.
+
 2. Import the component once in your script:
 
 ```js
@@ -65,6 +73,8 @@ The player styles itself, so there is no separate CSS file to import. The 0.x im
 
 <uc-video uuid="UUID_FILE_FROM_UPLOADCARE" pubkey="YOUR_PUBLIC_KEY"></uc-video>
 ```
+
+The CDN build includes Video.js and hls.js, so there is nothing else to load.
 
 ## What the player downloads
 

@@ -5,6 +5,7 @@
 ## Quick checklist
 
 1. Update the package: `npm install @uploadcare/uc-video@^1`.
+   Video.js 10 is now a peer dependency. npm 7+ and pnpm 8+ install it for you; with Yarn, or with npm's `legacy-peer-deps`, add it yourself. See [Video.js 10 is a peer dependency](#videojs-10-is-a-peer-dependency).
 2. If you installed `video.js` only for uc-video, uninstall it. 1.0 doesn't use it.
 3. Remove `import "@uploadcare/uc-video/style"` and any `<link>` to the uc-video stylesheet. The player styles itself. The import still resolves to an empty file, so leaving it in does no harm.
 4. Add `pubkey="YOUR_PUBLIC_KEY"` to every player, unless you already set `cdn-cname`.
@@ -131,6 +132,20 @@ If your code reached into `el.shadowRoot` for `.video-js` or `.vjs-*` elements, 
 | `playbackRates` | The speed menu offers a fixed set of rates |
 | `html5`, `techOrder` | Configure hls.js through `el.media.engine` |
 | `inactivityTimeout`, `breakpoints`, and the rest | No replacement |
+
+### Video.js 10 is a peer dependency
+
+0.x bundled Video.js 8. 1.0 expects `@videojs/html` and `@videojs/hlsjs-video` 10.x next to it, so a page that also uses Video.js 10 loads one copy, and your package manager warns about conflicting versions.
+
+- npm 7+ and pnpm 8+ install the peers automatically.
+- With Yarn, or with `legacy-peer-deps`, install them yourself:
+
+  ```bash
+  yarn add @uploadcare/uc-video @videojs/html@^10 @videojs/hlsjs-video@^10
+  ```
+
+- The CDN build, `dist/uc-video.js`, still includes everything. Nothing to install.
+- `require('@uploadcare/uc-video')` still loads the self-contained UMD build.
 
 ### Size
 
