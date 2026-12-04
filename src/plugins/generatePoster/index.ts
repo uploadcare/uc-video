@@ -1,1 +1,0 @@
-export { GeneratePoster } from './generatePoster';

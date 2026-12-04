@@ -28,3 +28,7 @@ dist-ssr
 
 **/*.d.ts
 **/*.d.ts.map
+!v1/vite-env.d.ts
+
+# Vitest browser failure screenshots
+__screenshots__

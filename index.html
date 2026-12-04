@@ -1,14 +1,22 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Vite + TS</title>
+    <title>uc-video</title>
+    <style>
+      body {
+        max-width: 960px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        font-family: system-ui, sans-serif;
+      }
+    </style>
   </head>
   <body>
-    <h1>Hello</h1>
-    <uc-video></uc-video>
-    <script type="module" src="/src/libs/index.ts"></script>
+    <h1>uc-video</h1>
+    <uc-video uuid="7f575ee8-e8b1-46dc-8861-cfc9d114e949" poster-offset="0:30">
+    </uc-video>
+    <script type="module" src="/v1/index.ts"></script>
   </body>
 </html>

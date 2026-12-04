@@ -18,5 +18,5 @@
     "noFallthroughCasesInSwitch": true,
     "types": ["@vitest/browser/providers/playwright"]
   },
-  "include": ["src"]
+  "include": ["v1", "playground"]
 }

@@ -16,3 +16,32 @@ jobs:
         run: npm ci
       - name: Run build
         run: npm run build
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run tests
+        run: npm test
+      - name: Check the published package
+        run: npm run test:pack
+
+  # The Video.js peers allow any 10.x, so check the newest one too.
+  videojs-latest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install dependencies
+        run: npm ci
+      - name: Use the latest Video.js 10.x
+        run: npm install --no-save @videojs/html@10 @videojs/hlsjs-video@10
+      - name: Show Video.js versions
+        run: npm ls @videojs/html @videojs/hlsjs-video
+      - name: Run build
+        run: npm run build
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run tests
+        run: npm test
+      - name: Check the built package
+        run: npm run test:pack -- --no-install

@@ -6,6 +6,6 @@
     "emitDeclarationOnly": true,
     "declarationMap": true
   },
-  "include": ["src"],
+  "include": ["v1"],
   "exclude": ["node_modules"]
 }
