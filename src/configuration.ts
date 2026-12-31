@@ -1,14 +1,4 @@
-type PlayerExport = (typeof import('video.js/dist/types/player.js'))['default'];
-
-/**
- * video.js is a CommonJS package. Under `moduleResolution: nodenext` its default
- * export is the module, and the class is one `default` further down.
- */
-type Player = PlayerExport extends { prototype: infer P }
-  ? P
-  : PlayerExport extends { default: { prototype: infer P } }
-    ? P
-    : never;
+type Player = import('video.js/dist/types/player.js').default;
 
 export type VideoAttributes = {
   autoplay: boolean | 'muted' | 'play' | 'any';

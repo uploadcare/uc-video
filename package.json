@@ -72,7 +72,7 @@
     "vite-plugin-dts": "^4.5.4"
   },
   "dependencies": {
-    "video.js": "^8.17.4"
+    "video.js": "^8"
   },
   "repository": {
     "type": "git",
