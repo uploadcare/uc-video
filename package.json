@@ -16,6 +16,7 @@
   "files": [
     "dist",
     "env.js",
+    "env.d.ts",
     "README.md",
     "LICENSE"
   ],
@@ -33,7 +34,10 @@
     },
     "./style": "./dist/uc-video.css",
     "./style.css": "./dist/uc-video.css",
-    "./env": "./env.js"
+    "./env": {
+      "types": "./env.d.ts",
+      "default": "./env.js"
+    }
   },
   "scripts": {
     "dev:client": "vite ",
