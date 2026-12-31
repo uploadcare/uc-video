@@ -15,12 +15,13 @@
   "private": false,
   "files": [
     "dist",
+    "env.js",
     "README.md",
     "LICENSE"
   ],
   "sideEffects": true,
   "type": "module",
-  "main": "./dist/uc-video.umd.js",
+  "main": "./dist/uc-video.umd.cjs",
   "module": "./dist/uc-video.js",
   "types": "./dist/index.d.ts",
   "exports": {
@@ -28,11 +29,10 @@
       "types": "./dist/index.d.ts",
       "browser": "./dist/uc-video.js",
       "import": "./dist/uc-video.js",
-      "require": "./dist/uc-video.umd.js"
+      "require": "./dist/uc-video.umd.cjs"
     },
     "./style": "./dist/uc-video.css",
     "./style.css": "./dist/uc-video.css",
-    "./types/jsx": "./src/libs/types/jsx.d.ts",
     "./env": "./env.js"
   },
   "scripts": {
