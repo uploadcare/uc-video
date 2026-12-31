@@ -1,4 +1,4 @@
-import type Player from 'video.js/dist/types/player';
+type Player = import('video.js/dist/types/player.js').default;
 
 export type VideoAttributes = {
   autoplay: boolean | 'muted' | 'play' | 'any';
