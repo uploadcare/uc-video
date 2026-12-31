@@ -11,7 +11,7 @@ import {
   plainConfigKeys,
   toKebabCase,
   type VideoPlayerWithPlugins,
-} from './configuration';
+} from './configuration.js';
 import plugins from './plugins';
 import { VIDEO_PLAYER_EVENTS } from './shared/settings';
 import { normalizeConfigValue } from './shared/utils/normalizeConfigValue';

@@ -64,7 +64,6 @@
     "playwright": "^1.56.0",
     "shipjs": "0.28.2",
     "typescript": "^5.5.3",
-    "video.js": "^8.17.4",
     "vite": "^7.0.0",
     "vitest": "^3.2.4",
     "vitest-browser-react": "^1.0.1",
@@ -72,13 +71,8 @@
     "rimraf": "^6.1.2",
     "vite-plugin-dts": "^4.5.4"
   },
-  "peerDependencies": {
-    "video.js": "^8"
-  },
-  "peerDependenciesMeta": {
-    "video.js": {
-      "optional": true
-    }
+  "dependencies": {
+    "video.js": "^8.17.4"
   },
   "repository": {
     "type": "git",
