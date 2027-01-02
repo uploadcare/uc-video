@@ -187,10 +187,13 @@ class BaseVideoComponent extends HTMLElement {
     this._flushValueToAttribute(key, normalizedValue);
     this._flushValueToState(key, normalizedValue);
 
+    // Video.js treats undefined as a poster getter; an empty string clears it.
+    const playerValue =
+      key === 'poster' && normalizedValue === undefined ? '' : normalizedValue;
     //@ts-ignore
     if (this._player?.[key]) {
       //@ts-ignore
-      this._player?.[key](normalizedValue);
+      this._player?.[key](playerValue);
     }
 
     if ((key === 'width' || key === 'height') && this._player?.styleEl_) {
